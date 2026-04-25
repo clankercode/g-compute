@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+.gcompute/
+experiments/*.tmp
+experiments/ledger.jsonl
+experiments/best.json
+experiments/notebooks/*.ipynb
+experiments/worktrees/
+experiments/colab-results/
