@@ -2,9 +2,15 @@
 from __future__ import annotations
 
 import sys
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+VENV_PYTHON = ROOT / ".venv" / "bin" / "python"
+
+if VENV_PYTHON.exists() and Path(sys.executable).resolve() != VENV_PYTHON.resolve():
+    os.execv(str(VENV_PYTHON), [str(VENV_PYTHON), *sys.argv])
+
 sys.path.insert(0, str(ROOT / "src"))
 
 from gcompute.cli import main
@@ -12,4 +18,3 @@ from gcompute.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

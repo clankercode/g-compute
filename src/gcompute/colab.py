@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -68,10 +69,12 @@ def run_colab(paths: ProjectPaths, config: LoopConfig, sha: str, dry_run: bool =
         raise RuntimeError("Install Playwright with `uv pip install -e '.[colab]'` and run `playwright install chromium`.") from exc
 
     profile = (paths.root / config.browser_profile).resolve()
+    chromium = shutil.which("chromium")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch_persistent_context(
             str(profile),
             headless=False,
+            executable_path=chromium,
             args=["--disable-blink-features=AutomationControlled"],
         )
         page = browser.new_page()

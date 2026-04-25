@@ -5,6 +5,7 @@ from pathlib import Path
 
 from gcompute.colab import prepare_notebook, run_colab
 from gcompute.config import LoopConfig
+from gcompute.doctor import run_doctor
 from gcompute.gitops import list_experiment_branches
 from gcompute.ledger import Ledger
 from gcompute.loop import run_loop
@@ -18,6 +19,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("setup")
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("--full", action="store_true")
 
     loop = sub.add_parser("loop")
     loop.add_argument("--dry-run", action="store_true")
@@ -44,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "setup":
         return run_setup(paths)
+    if args.command == "doctor":
+        return run_doctor(paths, full=args.full)
     if args.command == "loop":
         return run_loop(paths, config, dry_run=args.dry_run, max_cycles=args.max_cycles)
     if args.command == "notebook":

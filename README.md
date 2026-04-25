@@ -6,7 +6,7 @@ The loop is intentionally artifact-driven: each cycle starts a fresh coding agen
 
 ## Current shape
 
-- Start with [GETTING_STARTED.md](GETTING_STARTED.md) for the first local dry-run and Colab setup path.
+- Start with [GETTING_STARTED.md](GETTING_STARTED.md), or run `./gcompute doctor` for the quickest local readiness check.
 - `gcompute setup` probes local prerequisites and writes a local config.
 - `gcompute loop --dry-run` exercises the local orchestration without spending Colab time.
 - `gcompute notebook --sha <sha>` writes the Colab notebook used by the browser runner.

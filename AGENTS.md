@@ -64,6 +64,7 @@ pytest -q
 python3 -m compileall -q src tests
 ./gcompute run-colab verifysha --dry-run
 ./gcompute loop --dry-run --max-cycles 1
+./gcompute doctor
 ```
 
 If PyTorch is installed in `.venv`, also run:
@@ -77,10 +78,9 @@ The real Colab path cannot be fully verified without browser login, GitHub auth,
 
 ## Known Footguns
 
-- Default system Python may be newer than PyTorch supports. Prefer `.venv` from `uv venv --python 3.12 .venv`.
+- Default system Python may be newer than PyTorch supports. `./gcompute` auto-selects `.venv/bin/python` when `.venv` exists.
 - `gh auth status` is currently expected to fail until the user reauthenticates.
-- Consumer Colab has no stable official execution API. Keep browser automation defensive and checkpointable.
+- Consumer Colab has no stable official execution API. Keep browser automation defensive and checkpointable. Prefer system Chromium through Playwright instead of requiring a bundled browser download.
 - Do not compare validation losses across different GPU classes as if they were identical experiments.
 - Do not let a long-lived LLM chat become experiment memory. Use `GOAL.md`, `LOOP_DIGEST.md`, and the ledger.
 - Never hardcode secrets, API keys, Colab cookies, or GitHub tokens.
-
