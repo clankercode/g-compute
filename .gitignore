@@ -13,3 +13,4 @@ experiments/best.json
 experiments/notebooks/*.ipynb
 experiments/worktrees/
 experiments/colab-results/
+.codex

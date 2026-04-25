@@ -1,6 +1,5 @@
 # Loop Digest
 
-No autonomous cycles have run yet.
+## Recent Trials
 
-This file is rewritten by `gcompute loop` after each result. It is the compact memory passed to fresh `ccc` runs along with `GOAL.md` and recent ledger rows.
-
+- Cycle 1: `observe` loss=n/a sha=`92c08c2c33b367bed461b877faa7879886b43154` Prepared notebook /home/xertrov/src/g-compute/experiments/notebooks/run-92c08c2c33b3.ipynb
