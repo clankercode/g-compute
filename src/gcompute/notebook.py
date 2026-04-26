@@ -42,6 +42,7 @@ if not os.path.exists(workdir):
 os.chdir(workdir)
 subprocess.check_call(["git", "fetch", "--all"])
 subprocess.check_call(["git", "checkout", sha])
+subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "-e", ".[train]"])
 
 cmd = [
     sys.executable,

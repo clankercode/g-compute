@@ -16,6 +16,9 @@ from gcompute.paths import ProjectPaths
 
 
 RESULT_RE = re.compile(r"GCOMPUTE_RESULT_BEGIN\s*(\{.*?\})\s*GCOMPUTE_RESULT_END", re.S)
+# Match the marker on its own line, so we don't false-positive on the cell's
+# source code (which contains print("GCOMPUTE_RESULT_END")).
+RESULT_END_LINE_RE = re.compile(r"^GCOMPUTE_RESULT_END\s*$", re.M)
 
 
 @dataclass(frozen=True)
@@ -187,11 +190,13 @@ def wait_for_result_text(page, budget_minutes: int) -> str:
     last_output = ""
     while time.time() < deadline:
         last_output = page.locator("body").inner_text(timeout=10000)
-        if "GCOMPUTE_RESULT_END" in last_output:
+        if RESULT_END_LINE_RE.search(last_output):
             return last_output
-        if "Sign in" in last_output and "Google" in last_output:
+        if "logged in with a Google Account" in last_output or (
+            "Sign in" in last_output and "Google" in last_output
+        ):
             raise ColabExecutionError(
-                "Colab is not signed in. Log into Google once in the persistent browser profile.",
+                "Colab is not signed in. Click Sign in / Connect in the persistent browser profile.",
                 last_output,
             )
         time.sleep(10)
