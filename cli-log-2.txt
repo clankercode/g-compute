@@ -1,0 +1,90 @@
+~/src/g-compute master 38s
+❯ ./gcompute loop 
+{
+  "base_sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "branch": "experiment/cycle-1",
+  "created_at": "2026-04-26T06:32:48.605921+00:00",
+  "cycle": 1,
+  "decision": "failed",
+  "diff_summary": "",
+  "gpu_class": "unknown",
+  "hypothesis": "Fresh ccc candidate",
+  "interpretation": "Preparing worktree (new branch 'experiment/cycle-1')\nfatal: a branch named 'experiment/cycle-1' already exists",
+  "metrics": {
+    "dry_run": false
+  },
+  "perplexity": null,
+  "runtime_seconds": null,
+  "seed": null,
+  "sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "status": "failed",
+  "val_loss": null
+}
+{
+  "base_sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "branch": "experiment/cycle-2",
+  "created_at": "2026-04-26T06:32:48.610582+00:00",
+  "cycle": 2,
+  "decision": "failed",
+  "diff_summary": "",
+  "gpu_class": "unknown",
+  "hypothesis": "Fresh ccc candidate",
+  "interpretation": "Preparing worktree (new branch 'experiment/cycle-2')\nfatal: a branch named 'experiment/cycle-2' already exists",
+  "metrics": {
+    "dry_run": false
+  },
+  "perplexity": null,
+  "runtime_seconds": null,
+  "seed": null,
+  "sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "status": "failed",
+  "val_loss": null
+}
+{
+  "base_sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "branch": "experiment/cycle-3",
+  "created_at": "2026-04-26T06:32:48.614379+00:00",
+  "cycle": 3,
+  "decision": "failed",
+  "diff_summary": "",
+  "gpu_class": "unknown",
+  "hypothesis": "Fresh ccc candidate",
+  "interpretation": "Preparing worktree (new branch 'experiment/cycle-3')\nfatal: a branch named 'experiment/cycle-3' already exists",
+  "metrics": {
+    "dry_run": false
+  },
+  "perplexity": null,
+  "runtime_seconds": null,
+  "seed": null,
+  "sha": "8515afcdef2ba0abe59ea6762adecb7d34482a81",
+  "status": "failed",
+  "val_loss": null
+}
+
+
+^CTraceback (most recent call last):
+  File "/home/xertrov/src/g-compute/./gcompute", line 20, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/cli.py", line 53, in main
+    return run_loop(paths, config, dry_run=args.dry_run, max_cycles=args.max_cycles)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/loop.py", line 75, in run_loop
+    ccc_result = run_ccc(config, prompt, worktree)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/ccc_runner.py", line 40, in run_ccc
+    completed = subprocess.run(
+                ^^^^^^^^^^^^^^^
+  File "/home/xertrov/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 2115, in _communicate
+    ready = selector.select(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/.local/share/uv/python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/selectors.py", line 415, in select
+    fd_event_list = self._selector.poll(timeout)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

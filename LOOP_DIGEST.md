@@ -2,5 +2,9 @@
 
 ## Recent Trials
 
-- Cycle 1: `observe` loss=n/a sha=`92c08c2c33b367bed461b877faa7879886b43154` Prepared notebook /home/xertrov/src/g-compute/experiments/notebooks/run-92c08c2c33b3.ipynb
-- Cycle 2: `failed` loss=n/a sha=`66a39ac8afd8157cd59521ac8a475fb093b7fb28` branch=`experiment/cycle-2` Colab run completed.
+- Cycle 1: `failed` loss=n/a sha=`8515afcdef2ba0abe59ea6762adecb7d34482a81` branch=`experiment/cycle-1` Preparing worktree (new branch 'experiment/cycle-1')
+fatal: a branch named 'experiment/cycle-1' already exists
+- Cycle 2: `failed` loss=n/a sha=`8515afcdef2ba0abe59ea6762adecb7d34482a81` branch=`experiment/cycle-2` Preparing worktree (new branch 'experiment/cycle-2')
+fatal: a branch named 'experiment/cycle-2' already exists
+- Cycle 3: `failed` loss=n/a sha=`8515afcdef2ba0abe59ea6762adecb7d34482a81` branch=`experiment/cycle-3` Preparing worktree (new branch 'experiment/cycle-3')
+fatal: a branch named 'experiment/cycle-3' already exists

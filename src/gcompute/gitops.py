@@ -95,3 +95,10 @@ def push(cwd: Path, remote: str, branch: str) -> None:
 def list_experiment_branches(cwd: Path) -> list[str]:
     result = git(["branch", "--list", "experiment/*", "--format=%(refname:short)"], cwd)
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
+def next_free_cycle(cwd: Path, candidate: int) -> int:
+    taken = set(list_experiment_branches(cwd))
+    while f"experiment/cycle-{candidate}" in taken:
+        candidate += 1
+    return candidate

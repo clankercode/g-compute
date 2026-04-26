@@ -14,6 +14,7 @@ from gcompute.gitops import (
     create_branch_worktree,
     current_sha,
     ensure_clean_for_loop,
+    next_free_cycle,
     push,
     remove_worktree,
 )
@@ -51,7 +52,8 @@ def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max
         ensure_clean_for_loop(paths.root)
 
     for _ in range(cycle_limit):
-        cycle = ledger.next_cycle()
+        ledger_cycle = ledger.next_cycle()
+        cycle = ledger_cycle if dry_run else next_free_cycle(paths.root, ledger_cycle)
         base_sha = current_sha(paths.root)
         worktree = paths.worktrees_dir / f"cycle-{cycle}"
         branch = f"experiment/cycle-{cycle}"
@@ -66,13 +68,18 @@ def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max
                 colab_result = run_colab(paths, config, base_sha, dry_run=True)
                 interpretation = f"Prepared notebook {colab_result.metrics['notebook']}"
             else:
+                print(f"=== cycle {cycle}: preparing worktree at {worktree} (branch {branch})")
                 create_branch_worktree(paths.root, worktree, branch, base_sha)
                 prompt = build_prompt(
                     read_text_or_empty(paths.goal_file),
                     read_text_or_empty(paths.digest_file),
                     ledger_tail(paths.ledger_file),
                 )
+                print(f"=== cycle {cycle}: invoking ccc ({config.ccc_command})")
                 ccc_result = run_ccc(config, prompt, worktree)
+                if ccc_result.timed_out:
+                    status = "timeout"
+                    raise GitError(f"ccc timed out\n{ccc_result.output}")
                 if ccc_result.returncode != 0:
                     raise GitError(ccc_result.output)
                 sha = commit_all(worktree, f"experiment: cycle {cycle}")
@@ -96,7 +103,8 @@ def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max
                 status = colab_result.status
                 interpretation = "Colab run completed and result marker was captured."
         except Exception as exc:
-            status = "failed"
+            if status != "timeout":
+                status = "failed"
             interpretation = str(exc)
         finally:
             if worktree.exists():
