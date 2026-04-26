@@ -30,6 +30,8 @@ def github_token():
         return ""
 
 def clone_url(url):
+    if url.startswith("git@github.com:"):
+        url = "https://github.com/" + url[len("git@github.com:"):]
     token = github_token()
     if token and url.startswith("https://github.com/"):
         return url.replace("https://github.com/", f"https://x-access-token:{{token}}@github.com/", 1)
