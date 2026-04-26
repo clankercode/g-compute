@@ -102,12 +102,17 @@ class TeamMoeLm:
                 hidden = self.embedding(tokens)
                 sequence_state = hidden.mean(dim=1)
                 route_logits = self.team_router(sequence_state)
-                team = route_logits.topk(config.team_size, dim=-1).indices
-                worker_state = self._run_workers(hidden, team)
-                judged = self.judge(worker_state.mean(dim=2))
-                return self.head(self.norm(hidden + judged)), {"team_indices": team.detach()}
+                selected_logits, team = route_logits.topk(config.team_size, dim=-1)
+                team_weights = selected_logits.softmax(dim=-1)
+                worker_state = self._run_workers(hidden, team, team_weights)
+                team_summary = (worker_state * team_weights[:, None, :, None]).sum(dim=2)
+                judged = self.judge(team_summary)
+                return self.head(self.norm(hidden + judged)), {
+                    "team_indices": team.detach(),
+                    "team_weights": team_weights.detach(),
+                }
 
-            def _run_workers(self, hidden, team):
+            def _run_workers(self, hidden, team, team_weights):
                 batch_size, sequence_length, _ = hidden.shape
                 states = []
                 for slot in range(config.team_size):
@@ -118,9 +123,9 @@ class TeamMoeLm:
                     states.append(torch.cat(expert_outputs, dim=0))
                 worker_state = torch.stack(states, dim=2)
                 for _ in range(config.rounds):
-                    messages = self.message_out(worker_state).mean(dim=2, keepdim=True)
+                    message_weights = team_weights[:, None, :, None]
+                    messages = (self.message_out(worker_state) * message_weights).sum(dim=2, keepdim=True)
                     worker_state = worker_state + self.message_in(messages)
                 return worker_state
 
         return _TeamMoeLm()
-
