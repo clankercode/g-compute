@@ -103,9 +103,14 @@ class TeamMoeLm:
                 sequence_state = hidden.mean(dim=1)
                 route_logits = self.team_router(sequence_state)
                 team = route_logits.topk(config.team_size, dim=-1).indices
+                team_weights = route_logits.gather(1, team).softmax(dim=-1)
                 worker_state = self._run_workers(hidden, team)
-                judged = self.judge(worker_state.mean(dim=2))
-                return self.head(self.norm(hidden + judged)), {"team_indices": team.detach()}
+                judged_input = (worker_state * team_weights[:, None, :, None]).sum(dim=2)
+                judged = self.judge(judged_input)
+                return self.head(self.norm(hidden + judged)), {
+                    "team_indices": team.detach(),
+                    "team_weights": team_weights.detach(),
+                }
 
             def _run_workers(self, hidden, team):
                 batch_size, sequence_length, _ = hidden.shape
@@ -123,4 +128,3 @@ class TeamMoeLm:
                 return worker_state
 
         return _TeamMoeLm()
-
