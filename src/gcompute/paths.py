@@ -37,6 +37,10 @@ class ProjectPaths:
         return self.experiments_dir / "worktrees"
 
     @property
+    def colab_results_dir(self) -> Path:
+        return self.experiments_dir / "colab-results"
+
+    @property
     def goal_file(self) -> Path:
         return self.root / "GOAL.md"
 
@@ -59,6 +63,6 @@ def ensure_dirs(paths: ProjectPaths) -> None:
         paths.experiments_dir,
         paths.notebooks_dir,
         paths.worktrees_dir,
+        paths.colab_results_dir,
     ):
         path.mkdir(parents=True, exist_ok=True)
-

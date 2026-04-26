@@ -4,10 +4,19 @@ import json
 from pathlib import Path
 
 from gcompute.ccc_runner import build_prompt, run_ccc
-from gcompute.colab import run_colab
+from gcompute.colab import prepare_notebook, run_colab
 from gcompute.config import LoopConfig
 from gcompute.digest import update_digest
-from gcompute.gitops import GitError, commit_all, create_branch_worktree, current_sha, ensure_clean_for_loop, remove_worktree
+from gcompute.gitops import (
+    GitError,
+    commit_all,
+    commit_paths,
+    create_branch_worktree,
+    current_sha,
+    ensure_clean_for_loop,
+    push,
+    remove_worktree,
+)
 from gcompute.ledger import Ledger, TrialRecord, write_best_file
 from gcompute.paths import ProjectPaths, ensure_dirs
 
@@ -21,6 +30,14 @@ def ledger_tail(path: Path, lines: int = 20) -> str:
 
 def read_text_or_empty(path: Path) -> str:
     return path.read_text() if path.exists() else ""
+
+
+def save_colab_log(paths: ProjectPaths, cycle: int, sha: str, output: str) -> str | None:
+    if not output:
+        return None
+    path = paths.colab_results_dir / f"cycle-{cycle}-{sha[:12]}.txt"
+    path.write_text(output)
+    return str(path.relative_to(paths.root))
 
 
 def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max_cycles: int | None = None) -> int:
@@ -59,15 +76,37 @@ def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max
                 if ccc_result.returncode != 0:
                     raise GitError(ccc_result.output)
                 sha = commit_all(worktree, f"experiment: cycle {cycle}")
-                colab_result = run_colab(ProjectPaths(worktree), config, sha, dry_run=False)
+                worktree_paths = ProjectPaths(worktree)
+                notebook_path = prepare_notebook(worktree_paths, config, sha)
+                notebook_ref = commit_paths(
+                    worktree,
+                    [notebook_path.relative_to(worktree)],
+                    f"notebook: cycle {cycle}",
+                    force=True,
+                )
+                push(worktree, config.remote_name, branch)
+                colab_result = run_colab(
+                    worktree_paths,
+                    config,
+                    sha,
+                    dry_run=False,
+                    branch=notebook_ref,
+                    profile_root=paths.root,
+                )
                 status = colab_result.status
-                interpretation = "Colab run completed."
+                interpretation = "Colab run completed and result marker was captured."
         except Exception as exc:
             status = "failed"
             interpretation = str(exc)
         finally:
             if worktree.exists():
                 remove_worktree(paths.root, worktree)
+
+        metrics = dict(colab_result.metrics) if colab_result else {"dry_run": dry_run}
+        if colab_result:
+            log_path = save_colab_log(paths, cycle, sha, colab_result.raw_output)
+            if log_path:
+                metrics["log_path"] = log_path
 
         record = TrialRecord(
             cycle=cycle,
@@ -85,7 +124,7 @@ def run_loop(paths: ProjectPaths, config: LoopConfig, dry_run: bool = False, max
             runtime_seconds=colab_result.metrics.get("runtime_seconds") if colab_result else None,
             decision="observe" if dry_run else status,
             interpretation=interpretation,
-            metrics=colab_result.metrics if colab_result else {"dry_run": dry_run},
+            metrics=metrics,
         )
         ledger.append(record)
         records = ledger.read()

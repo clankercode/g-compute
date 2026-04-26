@@ -72,6 +72,18 @@ def commit_all(cwd: Path, message: str) -> str:
     return current_sha(cwd)
 
 
+def commit_paths(cwd: Path, paths: list[Path], message: str, force: bool = False) -> str:
+    args = ["add"]
+    if force:
+        args.append("-f")
+    args.extend(str(path) for path in paths)
+    git(args, cwd)
+    if not short_status(cwd):
+        return current_sha(cwd)
+    git(["commit", "-m", message], cwd)
+    return current_sha(cwd)
+
+
 def push(cwd: Path, remote: str, branch: str) -> None:
     git(["push", remote, f"HEAD:{branch}"], cwd)
 

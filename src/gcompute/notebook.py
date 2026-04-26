@@ -8,13 +8,35 @@ def build_notebook(repo_url: str, sha: str, budget_minutes: int) -> dict:
     source = f"""
 import json, os, subprocess, sys, time
 
+try:
+    from google.colab import userdata
+except Exception:
+    userdata = None
+
 repo_url = {repo_url!r}
 sha = {sha!r}
 budget_minutes = {budget_minutes!r}
 workdir = "/content/g-compute"
 
+def github_token():
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if token:
+        return token
+    if userdata is None:
+        return ""
+    try:
+        return userdata.get("GITHUB_TOKEN") or ""
+    except Exception:
+        return ""
+
+def clone_url(url):
+    token = github_token()
+    if token and url.startswith("https://github.com/"):
+        return url.replace("https://github.com/", f"https://x-access-token:{{token}}@github.com/", 1)
+    return url
+
 if not os.path.exists(workdir):
-    subprocess.check_call(["git", "clone", repo_url, workdir])
+    subprocess.check_call(["git", "clone", clone_url(repo_url), workdir])
 os.chdir(workdir)
 subprocess.check_call(["git", "fetch", "--all"])
 subprocess.check_call(["git", "checkout", sha])
@@ -70,4 +92,3 @@ if completed.returncode != 0:
 def write_notebook(path: Path, repo_url: str, sha: str, budget_minutes: int) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(build_notebook(repo_url, sha, budget_minutes), indent=2))
-

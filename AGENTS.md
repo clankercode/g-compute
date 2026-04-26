@@ -28,6 +28,7 @@ The core loop:
 - `src/gcompute/notebook.py`: generated notebook contract.
 - `src/gcompute_experiment/`: editable experiment/model/training surface.
 - `experiments/README.md`: runtime artifact layout.
+- `experiments/colab-results/`: ignored captured Colab page/log text for debugging failed online runs.
 
 ## Edit Boundaries
 
@@ -52,8 +53,9 @@ Human-directed implementation work may edit anything needed, but keep tests and 
 - Real experiment cycles should create branches named `experiment/cycle-N`.
 - Do not delete failed or abandoned experiment branches unless explicitly asked.
 - Ledger rows must include `branch`, `base_sha`, candidate `sha`, status, decision, metrics, and interpretation.
-- Runtime files under `experiments/ledger.jsonl`, `experiments/best.json`, and generated notebooks are ignored by git.
+- Runtime files under `experiments/ledger.jsonl`, `experiments/best.json`, generated notebooks, and `experiments/colab-results/` are ignored by git.
 - Use `./gcompute branches` to inspect preserved experiment branches with ledger status.
+- Use the dedicated tmux session named `g-compute` for monitored long-running loop attempts.
 
 ## Testing Expectations
 
@@ -80,6 +82,8 @@ The real Colab path cannot be fully verified without browser login, GitHub auth,
 
 - Default system Python may be newer than PyTorch supports. `./gcompute` auto-selects `.venv/bin/python` when `.venv` exists.
 - `gh auth status` is currently expected to fail until the user reauthenticates.
+- Real Colab cycles push `experiment/cycle-N` before opening the GitHub-backed notebook. Without GitHub auth or a remote, the loop should fail before spending Colab time.
+- Private Colab clones need a Colab secret named `GITHUB_TOKEN`; never write that token into repo files.
 - Consumer Colab has no stable official execution API. Keep browser automation defensive and checkpointable. Prefer system Chromium through Playwright instead of requiring a bundled browser download.
 - Do not compare validation losses across different GPU classes as if they were identical experiments.
 - Do not let a long-lived LLM chat become experiment memory. Use `GOAL.md`, `LOOP_DIGEST.md`, and the ledger.

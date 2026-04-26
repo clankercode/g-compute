@@ -14,7 +14,7 @@ The loop is intentionally artifact-driven: each cycle starts a fresh coding agen
 - `gcompute branches` shows preserved `experiment/*` branches with their ledger status.
 - `python -m gcompute_experiment.train --model team_moe --steps 5` runs a tiny CPU smoke training loop when PyTorch is installed.
 
-The real Colab path uses Playwright with a persistent browser profile. Consumer Colab has no stable official execution API, so the runner is deliberately defensive and keeps the notebook/result contract simple.
+The real Colab path uses Playwright with a persistent browser profile anchored at `.gcompute/chromium-profile`. Consumer Colab has no stable official execution API, so the runner opens the pushed GitHub notebook, triggers run-all, waits for the result marker, and stores captured page/log text under `experiments/colab-results/`.
 
 Every autonomous candidate uses a named branch such as `experiment/cycle-12`. Failed and abandoned branches are intentionally kept so the research history can be inspected later alongside `experiments/ledger.jsonl`.
 

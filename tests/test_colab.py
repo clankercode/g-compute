@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 
-from gcompute.colab import parse_result, parse_train_metrics
+from pathlib import Path
+
+from gcompute.colab import github_colab_url, parse_result, parse_train_metrics
 from gcompute.notebook import build_notebook
 
 
@@ -29,3 +31,26 @@ def test_notebook_contains_exact_sha_and_repo():
     assert "abc123" in code
     assert "gcompute_experiment.train" in code
 
+
+def test_notebook_reads_github_token_for_private_repos():
+    notebook = build_notebook("https://github.com/example/private.git", "abc123", 5)
+    code = "".join(notebook["cells"][1]["source"])
+
+    assert "userdata.get(\"GITHUB_TOKEN\")" in code
+    assert "x-access-token" in code
+
+
+def test_github_colab_url_supports_https_and_ssh_remotes():
+    path = Path("experiments/notebooks/run-abc123.ipynb")
+
+    https_url = github_colab_url("https://github.com/owner/repo.git", "deadbeef", path)
+    ssh_url = github_colab_url("git@github.com:owner/repo.git", "deadbeef", path)
+
+    assert https_url == "https://colab.research.google.com/github/owner/repo/blob/deadbeef/experiments/notebooks/run-abc123.ipynb"
+    assert ssh_url == https_url
+
+
+def test_github_colab_url_rejects_non_github_remote():
+    path = Path("experiments/notebooks/run-abc123.ipynb")
+
+    assert github_colab_url("https://example.test/owner/repo.git", "deadbeef", path) is None
