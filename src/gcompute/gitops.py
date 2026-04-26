@@ -38,13 +38,17 @@ def short_status(cwd: Path) -> str:
 
 
 def ensure_clean_for_loop(cwd: Path) -> None:
+    checkpoint_dirty_tree(cwd, "chore: checkpoint before autonomous loop")
     status = short_status(cwd)
-    allowed = [line for line in status.splitlines() if line.strip()]
-    if allowed:
-        raise GitError(
-            "Autonomous loop requires a clean git tree. Commit or stash current changes first.\n"
-            + status
-        )
+    if status:
+        raise GitError("Autonomous loop could not create a clean git checkpoint.\n" + status)
+
+
+def checkpoint_dirty_tree(cwd: Path, message: str) -> str:
+    git(["add", "-A"], cwd)
+    if short_status(cwd):
+        git(["commit", "-m", message], cwd)
+    return current_sha(cwd)
 
 
 def create_worktree(root: Path, worktree: Path, base_ref: str) -> None:

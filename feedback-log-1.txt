@@ -1,0 +1,48 @@
+- browser automation was dissapointing. should be more automatic.
+- browser did not remember my google login; it is not automated if i need to log in every time.
+- code immediately failed; was it even tested first? did we get the logs from online? 
+
+
+
+my terminal output:
+
+
+
+~/src/g-compute master
+❯ ./gcompute loop
+Open this notebook in Colab and run it: /home/xertrov/src/g-compute/experiments/worktrees/cycle-2/experiments/notebooks/run-66a39ac8afd8.ipynb
+Browser automation is intentionally conservative in v1.
+Press Enter after the notebook has completed and output is visible...
+{
+  "base_sha": "cdd910ef34d08c17f0518b8ae66be265d9488385",
+  "branch": "experiment/cycle-2",
+  "created_at": "2026-04-26T03:41:57.074361+00:00",
+  "cycle": 2,
+  "decision": "failed",
+  "diff_summary": "",
+  "gpu_class": "unknown",
+  "hypothesis": "Fresh ccc candidate",
+  "interpretation": "Colab run completed.",
+  "metrics": {},
+  "perplexity": null,
+  "runtime_seconds": null,
+  "seed": null,
+  "sha": "66a39ac8afd8157cd59521ac8a475fb093b7fb28",
+  "status": "failed",
+  "val_loss": null
+}
+Open this notebook in Colab and run it: /home/xertrov/src/g-compute/experiments/worktrees/cycle-3/experiments/notebooks/run-38d4932f09ec.ipynb
+Browser automation is intentionally conservative in v1.
+Press Enter after the notebook has completed and output is visible...^CTraceback (most recent call last):
+  File "/home/xertrov/src/g-compute/./gcompute", line 20, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/cli.py", line 53, in main
+    return run_loop(paths, config, dry_run=args.dry_run, max_cycles=args.max_cycles)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/loop.py", line 62, in run_loop
+    colab_result = run_colab(ProjectPaths(worktree), config, sha, dry_run=False)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xertrov/src/g-compute/src/gcompute/colab.py", line 84, in run_colab
+    input("Press Enter after the notebook has completed and output is visible...")
+KeyboardInterrupt

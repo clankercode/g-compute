@@ -9,12 +9,13 @@ Guidance for coding agents working in this repo.
 The core loop:
 
 1. Start from the current best git commit.
-2. Launch a fresh coding agent through `ccc`.
-3. Let it edit only the experiment surface.
-4. Commit the candidate on a preserved `experiment/cycle-N` branch.
-5. Run the exact commit in Colab.
-6. Append a ledger row with git refs, metrics, and decision.
-7. Keep confirmed winners and preserve failed or abandoned branches for later inspection.
+2. If the repo is dirty, commit the current state as a checkpoint.
+3. Launch a fresh coding agent through `ccc`.
+4. Let it edit only the experiment surface.
+5. Commit the candidate on a preserved `experiment/cycle-N` branch.
+6. Run the exact commit in Colab.
+7. Append a ledger row with git refs, metrics, and decision.
+8. Keep confirmed winners and preserve failed or abandoned branches for later inspection.
 
 ## Important Files
 
@@ -56,6 +57,7 @@ Human-directed implementation work may edit anything needed, but keep tests and 
 - Runtime files under `experiments/ledger.jsonl`, `experiments/best.json`, generated notebooks, and `experiments/colab-results/` are ignored by git.
 - Use `./gcompute branches` to inspect preserved experiment branches with ledger status.
 - Use the dedicated tmux session named `g-compute` for monitored long-running loop attempts.
+- Do not leave uncommitted repo state before a loop. `./gcompute loop` should checkpoint it automatically with `chore: checkpoint before autonomous loop`.
 
 ## Testing Expectations
 
@@ -83,6 +85,7 @@ The real Colab path cannot be fully verified without browser login, GitHub auth,
 - Default system Python may be newer than PyTorch supports. `./gcompute` auto-selects `.venv/bin/python` when `.venv` exists.
 - `gh auth status` is currently expected to fail until the user reauthenticates.
 - Real Colab cycles push `experiment/cycle-N` before opening the GitHub-backed notebook. Without GitHub auth or a remote, the loop should fail before spending Colab time.
+- The browser stays open by default (`keep_browser_open = true`) so the latest Colab run can be monitored.
 - Private Colab clones need a Colab secret named `GITHUB_TOKEN`; never write that token into repo files.
 - Consumer Colab has no stable official execution API. Keep browser automation defensive and checkpointable. Prefer system Chromium through Playwright instead of requiring a bundled browser download.
 - Do not compare validation losses across different GPU classes as if they were identical experiments.

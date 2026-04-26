@@ -7,6 +7,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from gcompute.config import LoopConfig
 from gcompute.gitops import git
@@ -29,6 +30,56 @@ class ColabExecutionError(RuntimeError):
     def __init__(self, message: str, raw_output: str = "") -> None:
         super().__init__(message)
         self.raw_output = raw_output
+
+
+@dataclass
+class BrowserSession:
+    profile: Path
+    chromium: str | None
+    playwright: Any
+    browser: Any
+    page: Any | None = None
+
+    def colab_page(self) -> Any:
+        if self.page is None or self.page.is_closed():
+            self.page = self.browser.new_page()
+        return self.page
+
+    def close(self) -> None:
+        self.browser.close()
+        self.playwright.stop()
+
+
+_BROWSER_SESSION: BrowserSession | None = None
+
+
+def browser_session(profile: Path, chromium: str | None) -> BrowserSession:
+    global _BROWSER_SESSION
+    if _BROWSER_SESSION is not None and _BROWSER_SESSION.profile == profile and _BROWSER_SESSION.chromium == chromium:
+        return _BROWSER_SESSION
+    if _BROWSER_SESSION is not None:
+        _BROWSER_SESSION.close()
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError("Install Playwright with `uv pip install -e '.[colab]'` and run `playwright install chromium`.") from exc
+    playwright = sync_playwright().start()
+    browser = playwright.chromium.launch_persistent_context(
+        str(profile),
+        headless=False,
+        executable_path=chromium,
+        args=["--disable-blink-features=AutomationControlled"],
+    )
+    _BROWSER_SESSION = BrowserSession(profile, chromium, playwright, browser)
+    return _BROWSER_SESSION
+
+
+def close_browser_session() -> None:
+    global _BROWSER_SESSION
+    if _BROWSER_SESSION is None:
+        return
+    _BROWSER_SESSION.close()
+    _BROWSER_SESSION = None
 
 
 def parse_result(output: str, sha: str) -> ColabResult:
@@ -87,11 +138,6 @@ def run_colab(
     if dry_run:
         return ColabResult(sha, "dry-run", {"notebook": str(notebook_path)})
 
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as exc:
-        raise RuntimeError("Install Playwright with `uv pip install -e '.[colab]'` and run `playwright install chromium`.") from exc
-
     root_for_profile = profile_root or paths.root
     profile = (root_for_profile / config.browser_profile).resolve()
     chromium = shutil.which("chromium")
@@ -101,26 +147,20 @@ def run_colab(
         target_url = github_colab_url(repo_url(paths.root, config.remote_name), branch, relative_notebook)
         if target_url is None:
             raise RuntimeError("Real Colab runs require a GitHub remote so the notebook can be opened automatically.")
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch_persistent_context(
-            str(profile),
-            headless=False,
-            executable_path=chromium,
-            args=["--disable-blink-features=AutomationControlled"],
-        )
-        try:
-            page = browser.new_page()
-            page.goto(target_url, wait_until="domcontentloaded", timeout=60000)
-            if target_url == config.colab_url:
-                print(f"Open this notebook in Colab and run it: {notebook_path}")
-            else:
-                print(f"Opened Colab notebook: {target_url}")
-            trigger_run_all(page)
-            output = wait_for_result_text(page, config.run_budget_minutes)
-        except ColabExecutionError as exc:
-            return ColabResult(sha, "failed", {"error": str(exc)}, exc.raw_output)
-        finally:
-            browser.close()
+    try:
+        page = browser_session(profile, chromium).colab_page()
+        page.goto(target_url, wait_until="domcontentloaded", timeout=60000)
+        if target_url == config.colab_url:
+            print(f"Open this notebook in Colab and run it: {notebook_path}")
+        else:
+            print(f"Opened Colab notebook: {target_url}")
+        trigger_run_all(page)
+        output = wait_for_result_text(page, config.run_budget_minutes)
+    except ColabExecutionError as exc:
+        return ColabResult(sha, "failed", {"error": str(exc)}, exc.raw_output)
+    finally:
+        if not config.keep_browser_open:
+            close_browser_session()
     return parse_result(output, sha)
 
 

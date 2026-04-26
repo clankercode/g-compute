@@ -55,10 +55,12 @@ tmux new-session -d -s g-compute -c "$PWD" './gcompute loop --max-cycles 1'
 
 I’ll watch that:
 
+- any dirty repo state gets checkpointed before the loop starts;
 - `ccc` only edits the experiment surface;
 - a branch like `experiment/cycle-1` is preserved;
 - the candidate commit is available to Colab;
 - Colab emits parseable JSON metrics;
+- the browser stays open for monitoring;
 - `experiments/colab-results/` gets captured page/log text for each run;
 - `experiments/ledger.jsonl` records branch, base SHA, candidate SHA, status, decision, metrics, and interpretation;
 - `LOOP_DIGEST.md` updates cleanly.

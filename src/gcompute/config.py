@@ -13,6 +13,7 @@ class LoopConfig:
     branch: str = "master"
     colab_url: str = "https://colab.research.google.com/"
     browser_profile: str = ".gcompute/chromium-profile"
+    keep_browser_open: bool = True
     gpu_policy: str = "consistent"
     run_budget_minutes: int = 5
     confirm_winners: bool = True
@@ -37,4 +38,3 @@ class LoopConfig:
             "gpu_policy": self.gpu_policy,
             "confirm_winners": self.confirm_winners,
         }
-
