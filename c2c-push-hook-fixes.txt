@@ -1,0 +1,74 @@
+c2c pre-push hook — scoping fix
+================================
+
+File: ~/.config/git/hooks/pre-push  (global, via core.hooksPath)
+
+Problem
+-------
+The `is_c2c_repo` block matched far too broadly:
+
+    if [[ "$remote_name" == "origin" ]]; then
+      is_c2c_repo=true
+    elif [[ "$remote_url" == *"c2c"* ]] || [[ "$remote_url" == *"xertrov"* ]]; then
+      is_c2c_repo=true
+    fi
+
+Two false positives:
+  1. ANY repo with a remote named `origin` was treated as c2c. This is the common
+     case, so the hook effectively applied everywhere.
+  2. Any remote URL containing `xertrov` (i.e. all of Max's personal repos on
+     github.com/xertrov) tripped the rule too.
+
+Concrete failure: pushing `experiment/cycle-5` from `~/src/g-compute` (origin =
+`git@github.com:xertrov/g-compute.git`) was nearly hit by the hook because both
+conditions matched on `origin`. The g-compute branch was `experiment/cycle-5` so
+the master-only reject didn't actually trigger this time, but the scope was still
+wrong.
+
+Fix
+---
+Replaced the detection block with explicit URL patterns matching only the c2c
+remote URLs we know about:
+
+    case "$remote_url" in
+      *"clankercode/c2c"|*"clankercode/c2c.git"|*":src/c2c"|*":src/c2c.git"|*"/c2c"|*"/c2c.git")
+        is_c2c_repo=true
+        ;;
+    esac
+
+Patterns covered:
+  - GitHub:       git@github.com:clankercode/c2c.git
+                  https://github.com/clankercode/c2c[.git]
+  - cachy mirror: cachy:src/c2c[.git]  (and any "<host>:src/c2c" SSH alias)
+  - Local clone:  file:///abs/path/to/c2c, /abs/path/to/c2c
+
+The `remote_name == "origin"` heuristic was removed entirely — it never
+identified the c2c repo, only "any repo with an origin", which is everything.
+
+Verification
+------------
+Tested URL fixtures against the new case statement:
+
+  git@github.com:clankercode/c2c.git              MATCH
+  https://github.com/clankercode/c2c.git          MATCH
+  https://github.com/clankercode/c2c              MATCH
+  cachy:src/c2c                                   MATCH
+  file:///home/xertrov/src/c2c                    MATCH
+  git@github.com:xertrov/g-compute.git            skip
+  git@github.com:xertrov/some-other.git           skip
+  https://github.com/torvalds/linux.git           skip
+
+The rest of the hook (coordinator bypass via C2C_COORDINATOR=1, the
+master-branch rejection logic, the stdin ref-line loop) is unchanged.
+
+Notes for whoever inherits this
+-------------------------------
+- If c2c gets a new mirror or fork URL, add the pattern to the case statement.
+  Avoid substring matches on common tokens like "c2c" or a username — use a
+  pathy enough fragment that it can't false-positive on unrelated repos.
+- The hook lives at ~/.config/git/hooks/pre-push because core.hooksPath is set
+  globally; it runs for every repo on this machine. That's why scoping has to
+  be tight on the URL.
+- The header comment of the hook still says "Installed to .git/hooks/pre-push
+  by `just install-git-hooks`" — that's stale relative to the hooksPath layout
+  but I left it alone to stay scope-disciplined. Worth a follow-up cleanup.
