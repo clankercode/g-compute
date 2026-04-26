@@ -94,6 +94,7 @@ class TeamMoeLm:
                 )
                 self.message_out = nn.Linear(config.dim, config.message_dim)
                 self.message_in = nn.Linear(config.message_dim, config.dim)
+                self.message_gate = nn.Linear(config.dim, 1)
                 self.judge = ExpertBlock(nn, config.dim, config.hidden_dim).module
                 self.norm = nn.LayerNorm(config.dim)
                 self.head = nn.Linear(config.dim, config.vocab_size)
@@ -103,9 +104,12 @@ class TeamMoeLm:
                 sequence_state = hidden.mean(dim=1)
                 route_logits = self.team_router(sequence_state)
                 team = route_logits.topk(config.team_size, dim=-1).indices
-                worker_state = self._run_workers(hidden, team)
+                worker_state, message_gate_mean = self._run_workers(hidden, team)
                 judged = self.judge(worker_state.mean(dim=2))
-                return self.head(self.norm(hidden + judged)), {"team_indices": team.detach()}
+                return self.head(self.norm(hidden + judged)), {
+                    "team_indices": team.detach(),
+                    "message_gate_mean": message_gate_mean.detach(),
+                }
 
             def _run_workers(self, hidden, team):
                 batch_size, sequence_length, _ = hidden.shape
@@ -117,10 +121,14 @@ class TeamMoeLm:
                         expert_outputs.append(self.experts[expert_index](hidden[batch_index : batch_index + 1]))
                     states.append(torch.cat(expert_outputs, dim=0))
                 worker_state = torch.stack(states, dim=2)
+                gate_means = []
                 for _ in range(config.rounds):
                     messages = self.message_out(worker_state).mean(dim=2, keepdim=True)
-                    worker_state = worker_state + self.message_in(messages)
-                return worker_state
+                    gate = torch.sigmoid(self.message_gate(worker_state))
+                    worker_state = worker_state + gate * self.message_in(messages)
+                    gate_means.append(gate.mean())
+                if not gate_means:
+                    return worker_state, worker_state.new_empty((0,))
+                return worker_state, torch.stack(gate_means)
 
         return _TeamMoeLm()
-
